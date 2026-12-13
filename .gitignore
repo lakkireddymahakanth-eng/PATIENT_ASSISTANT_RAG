@@ -231,3 +231,11 @@ Invite & Earn
 temp_auto_push.bat
 temp_interactive_push.bat
 branch_structure.json
+
+# added by repo cleanup
+.venv/
+.ipynb_checkpoints/
+uploads/
+storage/
+*.mp3
+*.wav
