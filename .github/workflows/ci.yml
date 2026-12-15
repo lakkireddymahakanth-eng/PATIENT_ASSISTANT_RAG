@@ -15,17 +15,16 @@ jobs:
           python-version: "3.11"
       - run: pip install ruff
       # E9/F63/F7: syntax errors, F821/F822: undefined names, which are real bugs, not style.
-      - run: ruff check --select E9,F63,F7,F821,F822 SRC scripts
-      - run: python -m compileall -q SRC scripts
+      - run: ruff check --select E9,F63,F7,F821,F822 src scripts
+      - run: python -m compileall -q src scripts
 
-  # Enable this job once tests/ contains real tests (all three test files are currently empty).
-  # test:
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-python@v5
-  #       with: { python-version: "3.11", cache: pip }
-  #     - run: sudo apt-get update && sudo apt-get install -y libportaudio2 tesseract-ocr ffmpeg
-  #     - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-  #     - run: pip install -r requirements.txt -r requirements-dev.txt
-  #     - run: pytest -q
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: sudo apt-get update -y && sudo apt-get install -y libportaudio2 tesseract-ocr ffmpeg
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pytest -q
