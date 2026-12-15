@@ -1,0 +1,16 @@
+[
+  {
+    "id": "P001",
+    "name": "Alex Example",
+    "age": 45,
+    "condition": "Type 2 diabetes",
+    "allergies": ["Synthetic allergen"],
+    "medications": ["Example medication only"],
+    "phone": "000-000-0000",
+    "last_visit": {
+      "doctor_notes": "Synthetic review record.",
+      "diet_plan": "Balanced diet; follow a clinician's advice.",
+      "follow_up": "2027-01-15"
+    }
+  }
+]

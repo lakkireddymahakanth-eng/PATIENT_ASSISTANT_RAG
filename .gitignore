@@ -239,3 +239,6 @@ uploads/
 storage/
 *.mp3
 *.wav
+data/*.json
+!data/*.example.json
+.env
