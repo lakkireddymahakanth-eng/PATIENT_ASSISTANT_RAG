@@ -1,8 +1,8 @@
-import whisper
-import sounddevice as sd
+
 import scipy.io.wavfile as wav
+import sounddevice as sd
+import whisper
 from gtts import gTTS
-import os
 
 model = whisper.load_model("base")
 

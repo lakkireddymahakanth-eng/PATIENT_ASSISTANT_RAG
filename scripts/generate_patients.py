@@ -5,8 +5,6 @@ import json
 import random
 from datetime import datetime, timedelta
 
-
-
 first_names = [
     "John", "Anita", "David", "Maria", "Rahul", "Sophia", "Michael",
     "Emma", "Daniel", "Olivia", "James", "Ava", "William", "Mia",

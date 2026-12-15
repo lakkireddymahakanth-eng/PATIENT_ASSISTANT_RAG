@@ -1,6 +1,5 @@
-from PIL import Image
 import pytesseract
-
+from PIL import Image
 
 # Set Tesseract path (Windows)
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"

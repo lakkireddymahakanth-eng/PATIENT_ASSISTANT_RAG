@@ -1,8 +1,8 @@
-import sounddevice as sd
-import numpy as np
-import whisper
 import tempfile
+
 import scipy.io.wavfile as wav
+import sounddevice as sd
+import whisper
 
 # -------------------------
 # LOAD WHISPER

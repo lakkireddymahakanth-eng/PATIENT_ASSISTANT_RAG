@@ -1,17 +1,17 @@
-import sys
 import os
+import sys
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import streamlit as st
 
-from src.main import ask_question
-from src.services.report_service import extract_pdf_text
-from src.services.report_analysis import analyze_medical_report
-from src.services.patient_service import load_patient
-from src.services.image_service import extract_image_text
-from src.services.voice_service import speech_to_text, text_to_speech
 from src.core.rag_engine import RAGEngine
+from src.main import ask_question
+from src.services.image_service import extract_image_text
+from src.services.patient_service import load_patient
+from src.services.report_analysis import analyze_medical_report
+from src.services.report_service import extract_pdf_text
+from src.services.voice_service import speech_to_text, text_to_speech
 
 # ------------------------------------------------
 # PAGE CONFIG
@@ -221,11 +221,15 @@ if st.session_state.show_booking:
                     user_input = st.chat_input("Type your answer here...")
 
                     if user_input:
+                        from src.services.ai_voice_call import extract_location
+                        from src.services.appointment_service import (
+                            book_appointment,
+                            detect_emergency,
+                            dispatch_ambulance,
+                        )
                         from src.services.conversation_engine import process_chat_message
                         from src.services.conversation_history_service import save_conversation
                         from src.services.location_service import get_location_details
-                        from src.services.appointment_service import book_appointment, dispatch_ambulance, detect_emergency
-                        from src.services.ai_voice_call import extract_location
 
                         st.session_state.chat_history.append({
                             "role": "user", "content": user_input
@@ -275,8 +279,8 @@ if st.session_state.show_booking:
                                 )
                             else:
                                 ai_response = (
-                                    f"🚨 Please type your **city name** so I can direct the ambulance correctly. "
-                                    f"For example: Berlin, London, Mumbai."
+                                    "🚨 Please type your **city name** so I can direct the ambulance correctly. "
+                                    "For example: Berlin, London, Mumbai."
                                 )
 
                             st.session_state.chat_history.append({
@@ -463,8 +467,8 @@ if prompt:
         st.markdown(prompt)
 
     # ── Emergency detection in general chat ──────────────────
-    from src.services.appointment_service import detect_emergency, dispatch_ambulance
     from src.services.ai_voice_call import get_gps_location
+    from src.services.appointment_service import detect_emergency, dispatch_ambulance
     from src.services.location_service import get_location_details
 
     if detect_emergency(prompt) and patient_data:
@@ -507,11 +511,11 @@ if prompt:
         else:
             # GPS failed — ask for location
             emergency_msg = (
-                f"🚨 **Emergency detected!**\n\n"
-                f"I could not detect your location automatically.\n\n"
-                f"Please **type your city or address below** and I will "
-                f"dispatch an ambulance immediately.\n\n"
-                f"📞 **Also call 112 / 911 right now if the situation is critical.**"
+                "🚨 **Emergency detected!**\n\n"
+                "I could not detect your location automatically.\n\n"
+                "Please **type your city or address below** and I will "
+                "dispatch an ambulance immediately.\n\n"
+                "📞 **Also call 112 / 911 right now if the situation is critical.**"
             )
             st.session_state.emergency_dispatch = {
                 "dispatched": False,
@@ -556,19 +560,17 @@ if prompt:
         st.rerun()
 
     else:
-        with st.chat_message("assistant"):
+        with st.chat_message("assistant"), st.spinner("AI thinking..."):
 
-            with st.spinner("AI thinking..."):
+            response = ""
 
-                response = ""
+            for chunk in ask_question(patient_id, prompt):
+                response += chunk
 
-                for chunk in ask_question(patient_id, prompt):
-                    response += chunk
+            st.markdown(response)
 
-                st.markdown(response)
-
-                audio_file = text_to_speech(response)
-                st.audio(audio_file)
+            audio_file = text_to_speech(response)
+            st.audio(audio_file)
 
         st.session_state.messages.append({
             "role": "assistant",
@@ -593,19 +595,17 @@ if mic_clicked:
         "content": spoken_text
     })
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant"), st.spinner("AI thinking..."):
 
-        with st.spinner("AI thinking..."):
+        response = ""
 
-            response = ""
+        for chunk in ask_question(patient_id, spoken_text):
+            response += chunk
 
-            for chunk in ask_question(patient_id, spoken_text):
-                response += chunk
+        st.markdown(response)
 
-            st.markdown(response)
-
-            audio_file = text_to_speech(response)
-            st.audio(audio_file)
+        audio_file = text_to_speech(response)
+        st.audio(audio_file)
 
     st.session_state.messages.append({
         "role": "assistant",
