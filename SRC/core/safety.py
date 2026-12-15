@@ -1,9 +1,12 @@
 # src/core/safety.py
 
+import re
+
 EMERGENCY_KEYWORDS = [
     "chest pain", "difficulty breathing", "shortness of breath",
     "severe bleeding", "unconscious", "heart attack", "stroke",
-    "fainting", "seizure", "can't breathe", "tight chest"
+    "fainting", "seizure", "can't breathe", "tight chest",
+    "suicidal", "not breathing", "collapsed",
 ]
 
 HIGH_RISK_KEYWORDS = [
@@ -13,8 +16,8 @@ HIGH_RISK_KEYWORDS = [
 
 
 def check_emergency(question: str) -> bool:
-    q = question.lower()
-    return any(k in q for k in EMERGENCY_KEYWORDS)
+    q = re.sub(r"[^\w\s']", " ", question.lower())
+    return any(re.search(rf"\b{re.escape(k)}\b", f" {q} ") for k in EMERGENCY_KEYWORDS)
 
 
 def check_high_risk(question: str) -> bool:
