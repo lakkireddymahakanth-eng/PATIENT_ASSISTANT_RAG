@@ -321,6 +321,26 @@ pip install -r requirements-dev.txt
 pytest tests/
 ```
 
+## 📊 Baseline Evaluation
+
+Run the offline retrieval and safety evaluation:
+
+```bash
+python -m evals.run
+```
+
+| Metric | Baseline result |
+|---|---:|
+| Retrieval Recall@5 | 2.0% |
+| MRR | 0.0067 |
+| Emergency precision | 100.0% |
+| Emergency recall | 80.0% |
+| Retrieval latency p50 | 3.428 ms |
+| Retrieval latency p95 | 6.304 ms |
+
+The result was measured with 50 synthetic golden questions and 60 synthetic safety messages.
+The golden rows are drafts with `needs_review: true` and require manual spot-checking.
+
 ---
 
 ## 🌍 Language Support
