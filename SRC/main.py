@@ -1,14 +1,14 @@
-from src.core.rag_engine import RAGEngine
-from src.services.patient_service import load_patient, patient_to_context
-from src.core.safety import check_emergency
-
-from src.services.conversation_engine import run_conversation_loop
-from src.services.location_service import get_location_details
-from src.services.appointment_service import book_appointment
-from src.services.medical_history import log_event
-from src.services.conversation_history_service import save_conversation
-
 import ollama
+
+from src.config.settings import settings
+from src.core.rag_engine import RAGEngine
+from src.core.safety import check_emergency
+from src.services.appointment_service import book_appointment
+from src.services.conversation_engine import run_conversation_loop
+from src.services.conversation_history_service import save_conversation
+from src.services.location_service import get_location_details
+from src.services.medical_history import log_event
+from src.services.patient_service import load_patient, patient_to_context
 
 rag = RAGEngine()
 
@@ -112,7 +112,7 @@ QUESTION:
 """
 
     stream = ollama.chat(
-        model="llama3",
+        model=settings.model_name,
         messages=[{"role": "user", "content": prompt}],
         stream=True
     )

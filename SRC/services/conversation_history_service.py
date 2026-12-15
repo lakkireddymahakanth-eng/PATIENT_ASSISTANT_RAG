@@ -7,10 +7,14 @@ import json
 import os
 from datetime import datetime
 
-FILE = "data/conversations.json"
+from src.config.settings import settings
+from src.services.patient_service import ensure_runtime_state
+
+FILE = str(settings.data_dir / "conversations.json")
 
 
 def load_history():
+    ensure_runtime_state()
     if not os.path.exists(FILE):
         os.makedirs(os.path.dirname(FILE), exist_ok=True)
         return []

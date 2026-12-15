@@ -8,7 +8,10 @@ import os
 import random
 from datetime import datetime, timedelta
 
-APPOINTMENT_FILE = "data/appointments.json"
+from src.config.settings import settings
+from src.services.patient_service import ensure_runtime_state
+
+APPOINTMENT_FILE = str(settings.data_dir / "appointments.json")
 
 # ============================================================
 # DOCTOR REGISTRY WITH WORKING HOURS & MAX SLOTS PER DAY
@@ -67,7 +70,8 @@ def dispatch_ambulance(patient_name, location_city, lat_lng, patient_condition):
     Dispatches ambulance and logs to data/ambulance_dispatch.json.
     In production: replace with real emergency services API.
     """
-    import json, os
+    import json
+    import os
     from datetime import datetime
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -82,8 +86,8 @@ def dispatch_ambulance(patient_name, location_city, lat_lng, patient_condition):
         "eta_minutes":     8,
     }
 
-    log_file = "data/ambulance_dispatch.json"
-    os.makedirs("data", exist_ok=True)
+    log_file = str(settings.data_dir / "ambulance_dispatch.json")
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
     logs = []
     if os.path.exists(log_file):
         try:
@@ -123,6 +127,7 @@ def get_specialization(condition):
 # LOAD / SAVE
 # ============================================================
 def load_appointments():
+    ensure_runtime_state()
     if not os.path.exists(APPOINTMENT_FILE):
         os.makedirs(os.path.dirname(APPOINTMENT_FILE), exist_ok=True)
         return []
@@ -139,6 +144,7 @@ def load_appointments():
 
 
 def save_appointments(data):
+    ensure_runtime_state()
     os.makedirs(os.path.dirname(APPOINTMENT_FILE), exist_ok=True)
     with open(APPOINTMENT_FILE, "w") as f:
         json.dump(data, f, indent=2)

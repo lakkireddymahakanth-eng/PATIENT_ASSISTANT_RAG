@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "patient-assistant-rag"
+version = "0.1.0"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "ollama>=0.4,<1",
+    "chromadb>=0.4.24,<0.5",
+    "pydantic>=2,<3",
+    "pydantic-settings>=2,<3",
+    "sqlalchemy>=2,<3",
+    "streamlit>=1,<2",
+    "python-dotenv>=1,<2",
+    "tqdm>=4,<5",
+    "pypdf>=4,<5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath=["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+lint.ignore = ["BLE001", "S110", "E722", "SIM115", "SIM102", "ISC004"]

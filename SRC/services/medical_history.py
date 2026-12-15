@@ -2,11 +2,14 @@ import json
 import os
 from datetime import datetime
 
-FILE = "data/medical_history.json"
+from src.config.settings import settings
+from src.services.patient_service import ensure_runtime_state
+
+FILE = str(settings.data_dir / "medical_history.json")
 
 
 def log_event(patient_id, event):
-
+    ensure_runtime_state()
     history = []
 
     if os.path.exists(FILE):

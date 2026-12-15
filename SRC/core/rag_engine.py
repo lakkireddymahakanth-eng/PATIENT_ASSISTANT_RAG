@@ -1,6 +1,10 @@
+from collections.abc import Callable, Iterable
+from pathlib import Path
+
 import chromadb
 import ollama
-from pathlib import Path
+
+from src.config.settings import settings
 
 
 def chunk_text(text, chunk_size=400, overlap=50):
@@ -21,10 +25,18 @@ def chunk_text(text, chunk_size=400, overlap=50):
 
 
 class RAGEngine:
-
-    def __init__(self):
-
-        self.client = chromadb.PersistentClient(path="storage")
+    def __init__(
+        self,
+        chroma_path: str | Path | None = None,
+        embed_fn: Callable[[str], list[float]] | None = None,
+        llm_chat_fn: Callable[..., Iterable[dict]] | None = None,
+        client=None,
+    ):
+        persist_path = Path(chroma_path or settings.chroma_persist_dir)
+        persist_path.mkdir(parents=True, exist_ok=True)
+        self.client = client or chromadb.PersistentClient(path=str(persist_path))
+        self.embed_fn = embed_fn
+        self.llm_chat_fn = llm_chat_fn
 
         # Separate knowledge sources
         self.guideline_collection = self.client.get_or_create_collection(
@@ -36,9 +48,10 @@ class RAGEngine:
         )
 
     def embed_text(self, text: str):
-
+        if self.embed_fn is not None:
+            return self.embed_fn(text)
         response = ollama.embeddings(
-            model="nomic-embed-text",
+            model=settings.embedding_model,
             prompt=text
         )
 
@@ -48,11 +61,13 @@ class RAGEngine:
     # Index medical guideline docs
     # -----------------------------
     def index_documents(self, folder_path="Medical_documents"):
-
-        for file in Path(folder_path).glob("*.txt"):
-
-            with open(file, "r", encoding="utf-8") as f:
-                content = f.read()
+        for file in sorted(Path(folder_path).iterdir()):
+            if not file.is_file() or file.suffix.lower() not in {".txt", ".pdf"}:
+                continue
+            if file.suffix.lower() == ".pdf":
+                content = self._read_pdf(file)
+            else:
+                content = file.read_text(encoding="utf-8")
 
             chunks = chunk_text(content)
 
@@ -77,6 +92,15 @@ class RAGEngine:
                 )
 
         print("Medical guidelines indexed")
+
+    @staticmethod
+    def _read_pdf(file: Path) -> str:
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:
+            raise RuntimeError("pypdf is required to index PDF guideline documents") from exc
+        reader = PdfReader(str(file))
+        return "\n".join(page.extract_text() or "" for page in reader.pages)
 
     # -----------------------------
     # Index uploaded patient report

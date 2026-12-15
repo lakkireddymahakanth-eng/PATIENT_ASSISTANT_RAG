@@ -7,23 +7,24 @@
 #   pip install ollama edge-tts pygame requests geocoder
 # ============================================================
 
-import whisper
-import sounddevice as sd
-import numpy as np
-import ollama
+import asyncio
 import json
+import os
 import tempfile
 import time
-import asyncio
-import os
-import scipy.io.wavfile as wav
-import edge_tts
-import pygame
 from datetime import datetime
 
-from src.services.location_service import get_location_details
-from src.services.appointment_service import book_appointment, detect_emergency
+import edge_tts
+import numpy as np
+import ollama
+import pygame
+import scipy.io.wavfile as wav
+import sounddevice as sd
+import whisper
 
+from src.config.settings import settings
+from src.services.appointment_service import book_appointment, detect_emergency
+from src.services.location_service import get_location_details
 
 # ============================================================
 # LOAD WHISPER MODEL
@@ -189,8 +190,8 @@ def dispatch_ambulance(patient_name, location_city, lat_lng, patient_condition):
     }
 
     # Save dispatch log
-    log_file = "data/ambulance_dispatch.json"
-    os.makedirs("data", exist_ok=True)
+    log_file = str(settings.data_dir / "ambulance_dispatch.json")
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
     logs = []
     if os.path.exists(log_file):
         try:
@@ -244,7 +245,7 @@ Examples: "I am in Berlin" → {{"location": "Berlin"}}, "somewhere near London"
 """
     try:
         response = ollama.chat(
-            model="llama3",
+            model=settings.model_name,
             messages=[{"role": "user", "content": prompt}]
         )
         raw = response["message"]["content"].strip()
@@ -306,7 +307,7 @@ No explanation. No markdown.
 """
     try:
         response = ollama.chat(
-            model="llama3",
+            model=settings.model_name,
             messages=[{"role": "user", "content": prompt}]
         )
         raw = response["message"]["content"].strip()

@@ -1,5 +1,7 @@
 import ollama
 
+from src.config.settings import settings
+
 
 def analyze_medical_report(report_text):
 
@@ -27,7 +29,7 @@ Recommendations:
 """
 
     response = ollama.chat(
-        model="llama3",
+        model=settings.model_name,
         messages=[{"role": "user", "content": prompt}]
     )
 

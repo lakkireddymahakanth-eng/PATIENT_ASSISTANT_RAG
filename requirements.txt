@@ -1,6 +1,7 @@
 ollama
 chromadb==0.4.24
-pydantic
+pydantic>=2.0,<3
+pydantic-settings>=2.0,<3
 sqlalchemy
 streamlit
 python-dotenv

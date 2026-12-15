@@ -3,8 +3,11 @@
 # Chat booking with emergency detection
 # ============================================================
 
-import ollama
 import json
+
+import ollama
+
+from src.config.settings import settings
 from src.services.appointment_service import detect_emergency
 
 REQUIRED_FIELDS = ["reason", "date", "time", "location"]
@@ -30,7 +33,7 @@ No explanation. No markdown. Only JSON.
 """
     try:
         response = ollama.chat(
-            model="llama3",
+            model=settings.model_name,
             messages=[{"role": "user", "content": prompt}]
         )
         raw = response["message"]["content"].strip()
@@ -156,9 +159,9 @@ def process_chat_message(user_input, details, patient, conversation_history):
 # TERMINAL VERSION (for testing)
 # ============================================================
 def run_conversation_loop(patient_id, patient):
-    from src.services.location_service import get_location_details
     from src.services.appointment_service import book_appointment
     from src.services.conversation_history_service import save_conversation
+    from src.services.location_service import get_location_details
 
     allergies = patient.get("allergies", [])
     allergy_str = ', '.join(allergies) if isinstance(allergies, list) else str(allergies)

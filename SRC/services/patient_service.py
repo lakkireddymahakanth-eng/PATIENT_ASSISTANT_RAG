@@ -1,8 +1,20 @@
 import json
 
+from src.config.settings import settings
+
+
+def ensure_runtime_state() -> None:
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    for example_path in settings.data_dir.glob("*.example.json"):
+        real_path = settings.data_dir / example_path.name.replace(".example.json", ".json")
+        if not real_path.exists():
+            real_path.write_text(example_path.read_text(encoding="utf-8"), encoding="utf-8")
+
 
 def load_patient(patient_id: str):
-    with open("data/patients.json", "r") as f:
+    ensure_runtime_state()
+    path = settings.data_dir / "patients.json"
+    with path.open("r", encoding="utf-8") as f:
         patients = json.load(f)
 
     for patient in patients:
