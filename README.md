@@ -335,8 +335,8 @@ python -m evals.run
 | MRR | 0.0067 |
 | Emergency precision | 100.0% |
 | Emergency recall | 80.0% |
-| Retrieval latency p50 | 3.428 ms |
-| Retrieval latency p95 | 6.304 ms |
+| Retrieval latency p50 | 24.567 ms |
+| Retrieval latency p95 | 55.854 ms |
 
 The result was measured with 50 synthetic golden questions and 60 synthetic safety messages.
 The golden rows are drafts with `needs_review: true` and require manual spot-checking.
