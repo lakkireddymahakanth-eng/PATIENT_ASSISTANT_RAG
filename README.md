@@ -14,6 +14,7 @@ A comprehensive voice-enabled, multimodal AI health assistant with chat support,
 | 🖼️ Image Scanning | Upload medical images for OCR-based text extraction and analysis |
 | 📄 Report Analysis | Upload and analyze medical reports and PDF documents |
 | 🧠 RAG Pipeline | Retrieves answers from real diabetes & clinical guideline documents |
+| 🕸️ Knowledge Graph | Shows indexed sources, their chunks, and ingestion history |
 | 🗄️ Patient Memory | Stores patient context and history across sessions |
 | 🌐 Web Interface | Streamlit-based web UI |
 | 💻 CLI Interface | Command-line interface for terminal users |
@@ -117,6 +118,8 @@ The RAG pipeline is grounded in the following real clinical documents:
 | `joslin-clinical-guidelines-fo.pdf` | Joslin Clinic Clinical Guidelines |
 
 > All documents are chunked, embedded, and stored in ChromaDB via `scripts/index_documents.py`. The current knowledge base is focused on **diabetes and related clinical guidelines**.
+
+The **Knowledge Graph & Ingestion** page in the Streamlit app shows each indexed source connected to its Chroma chunks, plus the source type, collection, chunk count, timestamp, and patient ID for uploaded reports. Ingestion summaries are persisted in `data/ingestion_records.json`; chunk metadata in Chroma links each graph node to its ingestion run. The graph currently represents document provenance and chunk relationships.
 
 ---
 

@@ -1,10 +1,12 @@
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from uuid import uuid4
 
 import chromadb
 import ollama
 
 from src.config.settings import settings
+from src.services.ingestion_registry import record_ingestion
 
 
 def chunk_text(text, chunk_size=400, overlap=50):
@@ -61,6 +63,7 @@ class RAGEngine:
     # Index medical guideline docs
     # -----------------------------
     def index_documents(self, folder_path="Medical_documents"):
+        indexed = []
         for file in sorted(Path(folder_path).iterdir()):
             if not file.is_file() or file.suffix.lower() not in {".txt", ".pdf"}:
                 continue
@@ -70,6 +73,13 @@ class RAGEngine:
                 content = file.read_text(encoding="utf-8")
 
             chunks = chunk_text(content)
+            ingestion_id = str(uuid4())
+            source_name = file.name
+            try:
+                self.guideline_collection.delete(where={"source_name": source_name})
+            except Exception:
+                pass
+            indexed_chunks = 0
 
             for i, chunk in enumerate(chunks):
 
@@ -78,20 +88,32 @@ class RAGEngine:
 
                 embedding = self.embed_text(chunk)
 
-                doc_id = f"{file.stem}_{i}"
-
-                try:
-                    self.guideline_collection.delete(ids=[doc_id])
-                except:
-                    pass
+                doc_id = f"{ingestion_id}_{i}"
 
                 self.guideline_collection.add(
                     documents=[chunk],
                     embeddings=[embedding],
-                    ids=[doc_id]
+                    ids=[doc_id],
+                    metadatas=[{
+                        "ingestion_id": ingestion_id,
+                        "source_name": source_name,
+                        "source_type": "medical_guideline",
+                        "chunk_index": i,
+                    }],
                 )
+                indexed_chunks += 1
 
-        print("Medical guidelines indexed")
+            if indexed_chunks:
+                record_ingestion(
+                    ingestion_id=ingestion_id,
+                    source_name=source_name,
+                    source_type="medical_guideline",
+                    collection=self.guideline_collection.name,
+                    chunk_count=indexed_chunks,
+                )
+                indexed.append(source_name)
+
+        print(f"Medical guidelines indexed: {len(indexed)} source(s)")
 
     @staticmethod
     def _read_pdf(file: Path) -> str:
@@ -105,9 +127,11 @@ class RAGEngine:
     # -----------------------------
     # Index uploaded patient report
     # -----------------------------
-    def index_patient_report(self, patient_id, text):
+    def index_patient_report(self, patient_id, text, source_name="uploaded_report"):
 
         chunks = chunk_text(text)
+        ingestion_id = str(uuid4())
+        indexed_chunks = 0
 
         for i, chunk in enumerate(chunks):
 
@@ -116,15 +140,32 @@ class RAGEngine:
 
             embedding = self.embed_text(chunk)
 
-            doc_id = f"{patient_id}_report_{i}"
+            doc_id = f"{ingestion_id}_{i}"
 
             self.report_collection.add(
                 documents=[chunk],
                 embeddings=[embedding],
-                ids=[doc_id]
+                ids=[doc_id],
+                metadatas=[{
+                    "ingestion_id": ingestion_id,
+                    "source_name": source_name,
+                    "source_type": "patient_report",
+                    "patient_id": str(patient_id),
+                    "chunk_index": i,
+                }],
             )
+            indexed_chunks += 1
 
-        print("Patient report indexed")
+        if indexed_chunks:
+            record_ingestion(
+                ingestion_id=ingestion_id,
+                source_name=source_name,
+                source_type="patient_report",
+                collection=self.report_collection.name,
+                chunk_count=indexed_chunks,
+                patient_id=str(patient_id),
+            )
+        print(f"Patient report indexed: {indexed_chunks} chunk(s)")
 
     # -----------------------------
     # Multi-source retrieval

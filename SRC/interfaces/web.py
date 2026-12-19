@@ -4,10 +4,13 @@ import sys
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.core.rag_engine import RAGEngine
 from src.main import ask_question
 from src.services.image_service import extract_image_text
+from src.services.ingestion_registry import list_ingestions
+from src.services.knowledge_graph import ingestion_graph_svg
 from src.services.patient_service import load_patient
 from src.services.report_analysis import analyze_medical_report
 from src.services.report_service import extract_pdf_text
@@ -81,40 +84,120 @@ st.markdown("""
 # SIDEBAR
 # ------------------------------------------------
 with st.sidebar:
+    selected_page = st.radio("Page", ["Assistant", "Knowledge Graph & Ingestion"])
 
-    st.header("Patient Dashboard")
+    if selected_page == "Assistant":
+        st.header("Patient Dashboard")
 
-    patient_id = st.text_input(
-        "Enter Patient ID",
-        placeholder="Example: P012"
+        patient_id = st.text_input(
+            "Enter Patient ID",
+            placeholder="Example: P012"
+        )
+
+        patient_data = None
+
+        if patient_id:
+            patient_data = load_patient(patient_id)
+
+            if patient_data:
+                st.success("Patient Loaded")
+                st.write("Name:", patient_data["name"])
+                st.write("Age:", patient_data["age"])
+                st.write("Condition:", patient_data["condition"])
+
+                allergies = patient_data.get("allergies", [])
+                if allergies:
+                    allergy_str = ', '.join(allergies) if isinstance(allergies, list) else str(allergies)
+                    st.warning(f"Allergies: {allergy_str}")
+
+                visit = patient_data.get("last_visit", {})
+
+                st.markdown("### Doctor Notes")
+                st.write(visit.get("doctor_notes", "No notes"))
+
+                st.markdown("### Diet Plan")
+                st.write(visit.get("diet_plan", "No diet plan"))
+
+            else:
+                st.error("Patient ID not found")
+
+if selected_page == "Knowledge Graph & Ingestion":
+    st.title("Knowledge Graph & Ingestion")
+    st.caption("Browse indexed sources, ingestion history, and the chunks linked to each source.")
+    records = list_ingestions()
+
+    if not records:
+        st.info("No ingestion records yet. Index the guideline files or upload a patient report to populate this page.")
+        st.stop()
+
+    total_chunks = sum(int(record.get("chunk_count", 0)) for record in records)
+    source_count = len({record.get("source_name") for record in records})
+    metric_col1, metric_col2, metric_col3 = st.columns(3)
+    metric_col1.metric("Ingestion runs", len(records))
+    metric_col2.metric("Distinct sources", source_count)
+    metric_col3.metric("Indexed chunks", total_chunks)
+
+    ordered_records = list(reversed(records))
+    selected_id = st.selectbox(
+        "Choose an ingestion",
+        options=[record["ingestion_id"] for record in ordered_records],
+        format_func=lambda item: next(
+            f"{record.get('source_name', 'Source')} · {record.get('ingested_at', '')[:19]}"
+            for record in ordered_records if record["ingestion_id"] == item
+        ),
+    )
+    selected_record = next(record for record in ordered_records if record["ingestion_id"] == selected_id)
+
+    st.subheader("Source-to-chunk graph")
+    collection = (
+        rag.guideline_collection
+        if selected_record.get("collection") == rag.guideline_collection.name
+        else rag.report_collection
+    )
+    try:
+        chunk_data = collection.get(
+            where={"ingestion_id": selected_id},
+            include=["metadatas"],
+        )
+        chunk_ids = chunk_data.get("ids", [])
+    except Exception:
+        chunk_ids = []
+    if not chunk_ids:
+        chunk_ids = [f"chunk {index + 1}" for index in range(int(selected_record.get("chunk_count", 0)))]
+    components.html(
+        ingestion_graph_svg(selected_record.get("source_name", "Source"), chunk_ids),
+        height=min(500, 152 + max(1, (min(len(chunk_ids), 12) + 3) // 4) * 76),
+        scrolling=False,
     )
 
-    patient_data = None
+    st.subheader("Ingestion details")
+    details = {
+        "Source": selected_record.get("source_name", ""),
+        "Type": selected_record.get("source_type", ""),
+        "Collection": selected_record.get("collection", ""),
+        "Chunks indexed": selected_record.get("chunk_count", 0),
+        "Status": selected_record.get("status", ""),
+        "Ingested at (UTC)": selected_record.get("ingested_at", ""),
+        "Patient ID": selected_record.get("patient_id") or "—",
+        "Ingestion ID": selected_record.get("ingestion_id", ""),
+    }
+    st.dataframe(
+        [{"Field": key, "Value": value} for key, value in details.items()],
+        hide_index=True,
+        use_container_width=True,
+    )
 
-    if patient_id:
-        patient_data = load_patient(patient_id)
-
-        if patient_data:
-            st.success("Patient Loaded")
-            st.write("Name:", patient_data["name"])
-            st.write("Age:", patient_data["age"])
-            st.write("Condition:", patient_data["condition"])
-
-            allergies = patient_data.get("allergies", [])
-            if allergies:
-                allergy_str = ', '.join(allergies) if isinstance(allergies, list) else str(allergies)
-                st.warning(f"Allergies: {allergy_str}")
-
-            visit = patient_data.get("last_visit", {})
-
-            st.markdown("### Doctor Notes")
-            st.write(visit.get("doctor_notes", "No notes"))
-
-            st.markdown("### Diet Plan")
-            st.write(visit.get("diet_plan", "No diet plan"))
-
-        else:
-            st.error("Patient ID not found")
+    st.subheader("Ingestion history")
+    history = [{
+        "Source": record.get("source_name", ""),
+        "Type": record.get("source_type", ""),
+        "Chunks": record.get("chunk_count", 0),
+        "Status": record.get("status", ""),
+        "Ingested at (UTC)": record.get("ingested_at", ""),
+        "Patient ID": record.get("patient_id") or "—",
+    } for record in ordered_records]
+    st.dataframe(history, hide_index=True, use_container_width=True)
+    st.stop()
 
 # ------------------------------------------------
 # TITLE + BOOK BUTTON
@@ -445,7 +528,7 @@ if st.session_state.show_upload:
         st.markdown("### Report Summary")
         st.markdown(summary)
 
-        rag.index_patient_report(patient_id, text)
+        rag.index_patient_report(patient_id, text, source_name=uploaded_file.name)
 
         st.session_state.show_upload = False
 
