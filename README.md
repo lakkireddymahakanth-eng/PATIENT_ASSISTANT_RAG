@@ -324,27 +324,24 @@ pip install -r requirements-dev.txt
 pytest tests/
 ```
 
-## 📊 Baseline Evaluation
+## Baseline Evaluation
 
-Run the offline retrieval and safety evaluation:
+`python -m evals.run` scores retrieval only on rows whose `needs_review` flag is false. All 50
+bundled golden rows remain unreviewed, so Recall@5 and MRR are not scored. A pre-correction
+rerun scored 4% / 0.0267 on those draft labels; that is recorded as invalid diagnostic output. The previously
+recorded 2.0% / 0.0067 baseline used guessed pages and is retained for comparison only; it is
+not a valid quality result. The evaluator still uses SHA-256 vectors rather than the Ollama embedding path in `RAGEngine`.
+Production guideline chunks now retain their one-based PDF page metadata. See
+[the diagnosis](evals/DIAGNOSIS.md).
 
-```bash
-python -m evals.run
-```
+| Run | Recall@5 | MRR | Emergency precision | Emergency recall | p50 retrieval | Verified questions | Command / date |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Previously recorded draft baseline | 2.0% | 0.0067 | 100.0% | 80.0% | 24.6 ms | 0/50 | `python -m evals.run`; date not recorded |
+| Pre-correction rerun on draft labels (invalid) | 4.0% | 0.0267 | 100.0% | 80.0% | 1.58 ms | 0/50 | `python -m evals.run`; 2026-12-20 |
+| Current corrected evaluator and safety check | Not scored | Not scored | 100.0% (30/30) | 100.0% (30/30) | Not measured | 0/50 | `python -m evals.run`; 2026-12-20 |
 
-| Metric | Baseline result |
-|---|---:|
-| Retrieval Recall@5 | 2.0% |
-| MRR | 0.0067 |
-| Emergency precision | 100.0% |
-| Emergency recall | 80.0% |
-| Retrieval latency p50 | 24.567 ms |
-| Retrieval latency p95 | 55.854 ms |
-
-The result was measured with 50 synthetic golden questions and 60 synthetic safety messages.
-The golden rows are drafts with `needs_review: true` and require manual spot-checking.
-
----
+The current safety set contains 30 emergency and 30 non-emergency messages: TP=30, FP=0,
+FN=0, TN=30. The emergency detector includes `vision loss` and `cannot breathe`.
 
 ## 🌍 Language Support
 
