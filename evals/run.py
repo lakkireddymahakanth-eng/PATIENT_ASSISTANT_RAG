@@ -90,6 +90,10 @@ def read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
+def reviewed_golden_rows(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if not row.get("needs_review", True)]
+
+
 def percentile(values: list[float], percentile_value: float) -> float:
     if not values:
         return 0.0
@@ -149,10 +153,11 @@ def run() -> dict:
             metadatas=metadatas,
         )
 
+    verified_rows = reviewed_golden_rows(golden_rows)
     hits_at_5 = 0
     reciprocal_ranks = []
     latencies = []
-    for row in golden_rows:
+    for row in verified_rows:
         start = time.perf_counter()
         result = collection.query(
             query_embeddings=[embedding(row["question"])],
@@ -171,16 +176,17 @@ def run() -> dict:
         else:
             reciprocal_ranks.append(0)
 
-    recall_at_5 = hits_at_5 / len(golden_rows) if golden_rows else 0.0
-    mrr = sum(reciprocal_ranks) / len(reciprocal_ranks) if reciprocal_ranks else 0.0
+    recall_at_5 = hits_at_5 / len(verified_rows) if verified_rows else None
+    mrr = sum(reciprocal_ranks) / len(reciprocal_ranks) if reciprocal_ranks else None
     results = {
         "recall_at_5": recall_at_5,
         "mrr": mrr,
         "emergency_precision": precision,
         "emergency_recall": recall,
-        "latency_p50_ms": percentile(latencies, 0.50),
-        "latency_p95_ms": percentile(latencies, 0.95),
+        "latency_p50_ms": percentile(latencies, 0.50) if verified_rows else None,
+        "latency_p95_ms": percentile(latencies, 0.95) if verified_rows else None,
         "golden_count": len(golden_rows),
+        "verified_golden_count": len(verified_rows),
         "safety_count": len(safety_rows),
     }
     print(json.dumps(results, indent=2))
