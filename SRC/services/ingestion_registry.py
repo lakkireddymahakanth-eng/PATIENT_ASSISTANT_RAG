@@ -1,7 +1,7 @@
 """Persist lightweight provenance records for data indexed by the RAG pipeline."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -41,7 +41,7 @@ def record_ingestion(
         "collection": collection,
         "chunk_count": chunk_count,
         "patient_id": patient_id,
-        "ingested_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "ingested_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "status": "completed",
     }
     path = _registry_path()
