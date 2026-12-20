@@ -68,11 +68,10 @@ class RAGEngine:
             if not file.is_file() or file.suffix.lower() not in {".txt", ".pdf"}:
                 continue
             if file.suffix.lower() == ".pdf":
-                content = self._read_pdf(file)
+                page_texts = self._read_pdf_pages(file)
             else:
-                content = file.read_text(encoding="utf-8")
+                page_texts = [file.read_text(encoding="utf-8")]
 
-            chunks = chunk_text(content)
             ingestion_id = str(uuid4())
             source_name = file.name
             try:
@@ -81,27 +80,27 @@ class RAGEngine:
                 pass
             indexed_chunks = 0
 
-            for i, chunk in enumerate(chunks):
+            for page_number, page_text in enumerate(page_texts, start=1):
+                for chunk in chunk_text(page_text):
+                    if not chunk.strip():
+                        continue
 
-                if not chunk.strip():
-                    continue
-
-                embedding = self.embed_text(chunk)
-
-                doc_id = f"{ingestion_id}_{i}"
-
-                self.guideline_collection.add(
-                    documents=[chunk],
-                    embeddings=[embedding],
-                    ids=[doc_id],
-                    metadatas=[{
-                        "ingestion_id": ingestion_id,
-                        "source_name": source_name,
-                        "source_type": "medical_guideline",
-                        "chunk_index": i,
-                    }],
-                )
-                indexed_chunks += 1
+                    chunk_index = indexed_chunks
+                    self.guideline_collection.add(
+                        documents=[chunk],
+                        embeddings=[self.embed_text(chunk)],
+                        ids=[f"{ingestion_id}_{chunk_index}"],
+                        metadatas=[
+                            {
+                                "ingestion_id": ingestion_id,
+                                "source_name": source_name,
+                                "source_type": "medical_guideline",
+                                "chunk_index": chunk_index,
+                                "page": page_number,
+                            }
+                        ],
+                    )
+                    indexed_chunks += 1
 
             if indexed_chunks:
                 record_ingestion(
@@ -116,13 +115,17 @@ class RAGEngine:
         print(f"Medical guidelines indexed: {len(indexed)} source(s)")
 
     @staticmethod
-    def _read_pdf(file: Path) -> str:
+    def _read_pdf_pages(file: Path) -> list[str]:
         try:
             from pypdf import PdfReader
         except ImportError as exc:
             raise RuntimeError("pypdf is required to index PDF guideline documents") from exc
         reader = PdfReader(str(file))
-        return "\n".join(page.extract_text() or "" for page in reader.pages)
+        return [page.extract_text() or "" for page in reader.pages]
+
+    @staticmethod
+    def _read_pdf(file: Path) -> str:
+        return "\n".join(RAGEngine._read_pdf_pages(file))
 
     # -----------------------------
     # Index uploaded patient report

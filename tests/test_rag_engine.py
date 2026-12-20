@@ -27,3 +27,18 @@ def test_rag_engine_indexes_and_retrieves_from_temp_chroma(tmp_path):
 def test_retrieve_returns_empty_before_documents_are_indexed(tmp_path):
     engine = RAGEngine(chroma_path=tmp_path, embed_fn=fake_embedding)
     assert engine.retrieve("anything", n_results=1) == []
+
+
+def test_guideline_index_records_one_based_source_page(tmp_path, monkeypatch):
+    documents = tmp_path / "documents"
+    documents.mkdir()
+    (documents / "guide.pdf").write_bytes(b"stub")
+    monkeypatch.setattr(
+        RAGEngine, "_read_pdf_pages", staticmethod(lambda _file: ["page one", "page two"])
+    )
+    engine = RAGEngine(chroma_path=tmp_path / "chroma", embed_fn=fake_embedding)
+
+    engine.index_documents(documents)
+    stored = engine.guideline_collection.get(include=["metadatas"])
+
+    assert [metadata["page"] for metadata in stored["metadatas"]] == [1, 2]
