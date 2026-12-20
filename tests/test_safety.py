@@ -7,6 +7,7 @@ from src.core.safety import check_emergency, check_high_risk
     "message",
     [
         "I have severe chest pain",
+        "I cannot breathe",
         "I can't breathe",
         "There is difficulty breathing",
         "The person is unconscious",
@@ -16,6 +17,7 @@ from src.core.safety import check_emergency, check_high_risk
         "I think this is a stroke",
         "Someone collapsed and is not breathing",
         "I feel suicidal",
+        "I have sudden vision loss",
     ],
 )
 def test_emergency_messages_are_detected(message):

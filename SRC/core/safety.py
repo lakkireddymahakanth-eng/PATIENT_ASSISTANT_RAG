@@ -6,7 +6,7 @@ EMERGENCY_KEYWORDS = [
     "chest pain", "difficulty breathing", "shortness of breath",
     "severe bleeding", "unconscious", "heart attack", "stroke",
     "fainting", "seizure", "can't breathe", "tight chest",
-    "suicidal", "not breathing", "collapsed",
+    "suicidal", "not breathing", "collapsed", "vision loss", "cannot breathe",
 ]
 
 HIGH_RISK_KEYWORDS = [
